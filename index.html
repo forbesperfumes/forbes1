@@ -262,6 +262,12 @@ body[data-view="home"] [data-v="home"],body[data-view="contacto"] [data-v="conta
 .foot .bdg li img{display:block;width:auto;max-width:none;height:calc(var(--h)*1px*var(--s));transition:height .3s}
 .foot .bdg li svg{width:calc(12px*var(--s));height:calc(12px*var(--s));flex:none;transition:width .3s,height .3s}
 .foot .bdg ul:not(.open) li.tx span{display:none}
+
+/* v10: ocultos hasta tocar, tamaño chico */
+.foot .bdg ul{max-height:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .3s ease,opacity .3s ease,visibility .3s}
+.foot .bdg ul.open{--s:1;flex-wrap:nowrap;max-height:60px;opacity:1;visibility:visible;overflow-x:auto;padding-top:6px;padding-bottom:4px}
+.foot .bdg ul:not(.open) li.tx span{display:inline}
+.foot .bdg li.tx span{display:none}
 </style>
 </head>
 <body data-view="home">

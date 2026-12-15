@@ -117,7 +117,6 @@ html{scroll-behavior:smooth;overflow-x:hidden;max-width:100%;touch-action:pan-y 
 body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}
 .promo,.cover,.hero,.steps,.foot,header,.tools{max-width:100%;overflow-x:clip}
 .chips{overscroll-behavior-x:contain}
-.wa2{display:none;width:100%;background:#000;color:#fff;border:0;padding:14px;font-weight:600;margin-top:10px}
 .wafab svg{width:30px;height:30px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:30}
 .in{padding-left:max(15px,env(safe-area-inset-left,0px));padding-right:max(15px,env(safe-area-inset-right,0px))}
@@ -186,7 +185,7 @@ h1{font-size:clamp(1.6rem,8.6vw,2.4rem)}
 .foot a{font-size:14px;padding:12px 22px}
 .opt{font-size:15px}
 .row{font-size:14px}
-.wa,.wa2,.close{font-size:14px}
+.wa,.close{font-size:14px}
 
 /* logo = volver al inicio */
 .homebtn{background:none;border:0;padding:10px 8px;display:grid;place-items:center}
@@ -231,6 +230,19 @@ body[data-view="home"] [data-v="home"],body[data-view="contacto"] [data-v="conta
 .flinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin-top:26px}
 .foot .flinks button{background:none;border:0;color:#cfcfcf;font-size:13px;text-decoration:underline;padding:6px 0}
 .foot .fabout{color:#9a9a9a;font-size:13px;line-height:1.5;max-width:38ch;margin:22px auto 0}
+
+/* v6: menú y páginas internas con letra más chica */
+.dnav{font-size:12px;padding:18px}
+.dsub button{font-size:12px;padding:14px 18px 14px 32px}
+.page h1{font-size:clamp(1.3rem,7vw,1.9rem)}
+.page .crumb{font-size:12px}
+.page p,.page ol{font-size:12.5px}
+.clist a{font-size:13px}
+.cform label{font-size:12.5px}
+.csend{font-size:12px}
+.cform small{font-size:11px}
+.foot .flinks button{font-size:12px}
+.foot .fabout{font-size:12px}
 </style>
 </head>
 <body data-view="home">
@@ -316,7 +328,6 @@ body[data-view="home"] [data-v="home"],body[data-view="contacto"] [data-v="conta
     <div class="total"><span>Total</span><span id="total">$0,00</span></div>
     <p class="note" id="note"></p>
     <a class="wa" id="wa" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
-    <button class="wa2" id="wafoto" type="button">Enviar pedido con fotos</button>
     <button class="close" data-close="cartpanel" type="button">Seguir mirando</button>
   </div>
 </div>
@@ -378,15 +389,13 @@ function orderImage(ls,tot,ask){
     return new Promise(function(r){c.toBlob(r,"image/png")});
   });
 }
-function sharePic(){
-  if(!LS.length)return; var b=$("wafoto"); b.textContent="Preparando...";
-  var back=function(){b.textContent="Enviar pedido con fotos"};
-  orderImage(LS,TOT,ASK).then(function(blob){
-    back(); var f=new File([blob],"pedido-forbes1.png",{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:MSG}).catch(function(){});
-    window.open($("wa").href,"_blank");
-  }).catch(function(){back();window.open($("wa").href,"_blank")});
-}
+var PIC=null,SEQ=0;
+$("wa").addEventListener("click",function(e){
+  if(LS.length>1&&PIC&&navigator.canShare&&navigator.canShare({files:[PIC]})){
+    e.preventDefault();
+    navigator.share({files:[PIC],text:MSG}).catch(function(){});
+  }
+});
 function bottle(i){
   var h=[38,28,200,350,150,260][i%6];
   return '<svg viewBox="0 0 60 90" aria-hidden="true"><rect x="24" y="2" width="12" height="10" rx="2" fill="hsl('+h+' 30% 35%)"/><rect x="6" y="20" width="48" height="66" rx="9" fill="hsl('+h+' 30% 60% / .25)" stroke="hsl('+h+' 30% 35%)" stroke-width="1.5"/></svg>';
@@ -424,7 +433,9 @@ function update(){
   $("note").textContent=ask?"Algunos productos no tienen precio cargado. Te lo confirmamos por WhatsApp.":"";
   var msg="Hola! Quiero hacer este pedido:\n"+ls.map(function(l){return "- "+l.q+" x "+l.p.name+(l.p.price?" ("+money(l.p.price)+")":" (consultar precio)")+"\n"+BASE+"p/"+l.p.key+".html"}).join("\n")+
     "\n\nTotal: "+money(tot)+(ask?" + productos a confirmar":"");
-  MSG=msg;var a=$("wa"); a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(msg); a.style.display=ls.length?"block":"none";$("wafoto").style.display=ls.length?"block":"none";
+  MSG=msg;var a=$("wa"); a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(msg); a.style.display=ls.length?"block":"none";
+  PIC=null;var sq=++SEQ;
+  if(ls.length>1)orderImage(ls,tot,ask).then(function(bl){if(sq===SEQ)PIC=new File([bl],"pedido-forbes1.png",{type:"image/png"})}).catch(function(){});
   if(!n&&!$("cartpanel").hidden){}
 }
 var wl="https://wa.me/"+WA+"?text="+encodeURIComponent("Hola! Quiero consultar por los perfumes.");$("wahero").href=wl;$("wafoot").href=wl;
@@ -443,7 +454,6 @@ document.addEventListener("click",function(e){
   else if(t.id==="filt"){$("catpanel").hidden=false}
   else if(t.id==="sort"){sortIx=(sortIx+1)%sorts.length;render()}
   else if(t.id==="srch"){document.body.setAttribute("data-view","home");var r=$("searchrow");r.hidden=!r.hidden;if(!r.hidden)$("q").focus()}
-  else if(t.id==="wafoto"){sharePic()}
   else if(t.dataset.close){$(t.dataset.close).hidden=true}
   else if(t.classList.contains("panel")&&e.target===t){t.hidden=true}
 });

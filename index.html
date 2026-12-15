@@ -367,35 +367,6 @@ var esc=function(t){return String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;"
 
 var LS=[],TOT=0,ASK=false,MSG="";
 var BASE=/^https?:/.test(location.protocol)?location.href.split("#")[0].split("?")[0].replace(/[^\/]*$/,""):"https://forbesperfumes.github.io/forbes1/";
-function orderImage(ls,tot,ask){
-  var ld=ls.map(function(l){return new Promise(function(r){var i=new Image();i.onload=function(){r(i)};i.onerror=function(){r(null)};i.src=l.p.img||""})});
-  return Promise.all(ld).then(function(imgs){
-    var W=720,RH=130,H=100+ls.length*RH+120,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
-    x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.fillRect(0,0,W,90);
-    x.fillStyle="#fff";x.font="700 34px Arial,sans-serif";x.fillText("Pedido Forbes1",30,59);
-    ls.forEach(function(l,k){
-      var y=90+k*RH,im=imgs[k];
-      if(im){var s=Math.min(100/im.width,100/im.height),w=im.width*s,hh=im.height*s;x.drawImage(im,30+(100-w)/2,y+(RH-hh)/2,w,hh)}
-      x.fillStyle="#000";x.font="600 25px Arial,sans-serif";
-      var words=l.p.name.split(" "),line="",row=0;
-      words.forEach(function(wd){var t=line?line+" "+wd:wd;if(x.measureText(t).width>400&&line&&row<1){x.fillText(line,150,y+48+row*30);line=wd;row++}else line=t});
-      x.fillText(line,150,y+48+row*30);
-      x.font="400 23px Arial,sans-serif";x.fillStyle="#555";x.fillText(l.q+" x "+(l.p.price?money(l.p.price):"consultar precio"),150,y+RH-22);
-      x.fillStyle="#000";x.font="700 26px Arial,sans-serif";x.textAlign="right";
-      if(l.p.price)x.fillText(money(l.p.price*l.q),W-30,y+RH/2+8);x.textAlign="left";
-      x.fillStyle="#e2e2e2";x.fillRect(30,y+RH-1,W-60,2)});
-    var ty=90+ls.length*RH+60;x.fillStyle="#000";x.font="700 32px Arial,sans-serif";x.fillText("Total",30,ty);
-    x.textAlign="right";x.fillText(money(tot)+(ask?" + a confirmar":""),W-30,ty);
-    return new Promise(function(r){c.toBlob(r,"image/png")});
-  });
-}
-var PIC=null,SEQ=0;
-$("wa").addEventListener("click",function(e){
-  if(LS.length>1&&PIC&&navigator.canShare&&navigator.canShare({files:[PIC]})){
-    e.preventDefault();
-    navigator.share({files:[PIC],text:MSG}).catch(function(){});
-  }
-});
 function bottle(i){
   var h=[38,28,200,350,150,260][i%6];
   return '<svg viewBox="0 0 60 90" aria-hidden="true"><rect x="24" y="2" width="12" height="10" rx="2" fill="hsl('+h+' 30% 35%)"/><rect x="6" y="20" width="48" height="66" rx="9" fill="hsl('+h+' 30% 60% / .25)" stroke="hsl('+h+' 30% 35%)" stroke-width="1.5"/></svg>';
@@ -431,11 +402,11 @@ function update(){
     '<div class="qty"><button type="button" data-d="-1" data-id="'+l.p.id+'" aria-label="Quitar uno">−</button><span>'+l.q+'</span><button type="button" data-d="1" data-id="'+l.p.id+'" aria-label="Agregar uno">+</button></div></div>'}).join(""):'<p class="note" style="padding:20px 0">Todavía no agregaste perfumes.</p>';
   $("total").textContent=money(tot);
   $("note").textContent=ask?"Algunos productos no tienen precio cargado. Te lo confirmamos por WhatsApp.":"";
-  var msg="Hola! Quiero hacer este pedido:\n"+ls.map(function(l){return "- "+l.q+" x "+l.p.name+(l.p.price?" ("+money(l.p.price)+")":" (consultar precio)")+"\n"+BASE+"p/"+l.p.key+".html"}).join("\n")+
-    "\n\nTotal: "+money(tot)+(ask?" + productos a confirmar":"");
+  var msg="Hola! Quiero hacer este pedido:\n"+ls.map(function(l){return "- "+l.q+" x "+l.p.name+(l.p.price?" ("+money(l.p.price)+")":" (consultar precio)")+(ls.length>1?"":"\n"+BASE+"p/"+l.p.key+".html")}).join("\n")+
+    "\n\nTotal: "+money(tot)+(ask?" + productos a confirmar":"")+
+    (ls.length>1?"\n\nVer pedido con fotos:\n"+BASE+"pedido.html#"+ls.map(function(l){return l.p.id+"."+l.q}).join("-"):"");
   MSG=msg;var a=$("wa"); a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(msg); a.style.display=ls.length?"block":"none";
-  PIC=null;var sq=++SEQ;
-  if(ls.length>1)orderImage(ls,tot,ask).then(function(bl){if(sq===SEQ)PIC=new File([bl],"pedido-forbes1.png",{type:"image/png"})}).catch(function(){});
+
   if(!n&&!$("cartpanel").hidden){}
 }
 var wl="https://wa.me/"+WA+"?text="+encodeURIComponent("Hola! Quiero consultar por los perfumes.");$("wahero").href=wl;$("wafoot").href=wl;
